@@ -103,6 +103,8 @@
   .progress .pl{font-size:13px;padding:3px 10px 3px 3px}
   .progress .av{width:22px;height:22px;font-size:11px}
   .done-dot{color:var(--green)}
+  .kick{font:inherit;font-weight:900;font-size:13px;line-height:1;border:2px solid var(--red);color:var(--red);background:#fff;border-radius:999px;min-width:32px;min-height:32px;margin-left:4px;cursor:pointer}
+  .pl.off:has(.kick){opacity:1;color:var(--ink-soft);border-style:dashed} /* keep ✕ from looking disabled */
   .cat-card h3{font-size:22px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
   .ans-row{display:grid;grid-template-columns:minmax(80px,auto) 1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px dashed var(--line)}
   .ans-row:first-of-type{border-top:0}
@@ -277,7 +279,10 @@ const roomPath = (p = '') => `${ROOT}${code}${p ? '/' + p : ''}`;
 const players = () => Object.entries(room?.players || {}).map(([id, p]) => ({ id, ...p })).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
 const online = () => players().filter(p => p.online);
 const inRoom = () => players().filter(p => !p.left);   // includes players who are "away" (app in background)
-const awayTag = p => p.online ? '' : ' <span class="muted small">(away)</span>';
+const awayTag = p => p.online ? '' : ` <span class="muted small">(${p.left ? 'left' : 'away'})</span>`;
+// Host can remove anyone in the lobby, but only away players once a game is running.
+const canKick = p => !!p && isHost() && p.id !== ME && !p.left && (room.state === 'lobby' || !p.online);
+const kickBtn = p => canKick(p) ? `<button type="button" class="kick" data-kick="${esc(p.id)}" title="Remove" aria-label="Remove ${esc(nameOf(p.id))}">✕</button>` : '';
 function hostId() {
   const ps = room?.players || {};
   if (ps[room.host]?.online) return room.host;
@@ -394,6 +399,7 @@ async function joinRoom(c, name, silent = false) {
   const r = await backend.get(ROOT + c);
   if (!r) { if (!silent) toast(`Room ${c} doesn't exist`); return false; }
   const mine = r.players?.[ME];
+  if (silent && mine?.left) { toast('The host removed you from the room'); return false; }
   let final = name;
   const taken = Object.entries(r.players || {}).filter(([id, p]) => id !== ME && p.online).map(([, p]) => p.name.toLowerCase());
   let n = 2; while (taken.includes(final.toLowerCase())) final = `${name} ${n++}`;
@@ -422,16 +428,25 @@ function enterRoom(c) {
   unsub && unsub();
   unsub = backend.on(ROOT + c, v => {
     if (!v || !v.settings) { toast('That room has closed'); leaveLocal(); return; }
+    if (v.players?.[ME]?.left) {   // the host removed me
+      backend.set(roomPath(`players/${ME}/online`), false);
+      toast('The host removed you from the room'); leaveLocal(); return;
+    }
     room = v; render();
   });
 }
 
 async function leaveRoom() {
   if (!code) return;
-  if (room?.state === 'lobby' && !(totals()[ME] > 0)) await backend.set(roomPath(`players/${ME}`), null);
-  else await backend.update(roomPath(`players/${ME}`), { online: false, left: true });
-  leaveLocal();
+  const me = roomPath(`players/${ME}`);
+  leaveLocal();   // unsubscribe first, so my own "left" isn't taken for a removal
+  // Flag, don't delete: the disconnect hook would recreate a deleted player as a nameless one.
+  await backend.update(me, { online: false, left: true });
 }
+app.addEventListener('click', e => {
+  const id = e.target.closest('[data-kick]')?.dataset.kick;
+  if (id && canKick(players().find(p => p.id === id))) backend.update(roomPath(`players/${id}`), { online: false, left: true });
+});
 function leaveLocal() {
   connUnsub && connUnsub(); connUnsub = null;
   unsub && unsub(); unsub = null; code = null; room = null; store.room = null; mounted = ''; lastState = '';
@@ -604,7 +619,7 @@ function mountLobby() {
 function updateLobby() {
   const host = hostId(), ps = inRoom(), s = room.settings, h = isHost();
   $('#pcount').textContent = `Players (${ps.length})`;
-  $('#plist').innerHTML = ps.map(p => `<span class="pl ${p.online ? '' : 'off'}">${avatar(p)}${esc(p.name)}${awayTag(p)}${p.id === ME ? ' <span class="muted small">(you)</span>' : ''}${p.id === host ? ' <span class="crown" title="Host">👑</span>' : ''}</span>`).join('');
+  $('#plist').innerHTML = ps.map(p => `<span class="pl ${p.online ? '' : 'off'}">${avatar(p)}${esc(p.name)}${awayTag(p)}${p.id === ME ? ' <span class="muted small">(you)</span>' : ''}${p.id === host ? ' <span class="crown" title="Host">👑</span>' : ''}${kickBtn(p)}</span>`).join('');
   const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button data-set="${k}" data-v="${v}" class="${String(s[k]) === String(v) ? 'on' : ''}" ${h ? '' : 'disabled'}>${l}</button>`).join('')}</div>`;
   const allCats = [...DEFAULT_CATS, ...EXTRA_CATS, ...(s.custom || [])];
   const shownCats = h ? allCats : s.categories;
@@ -743,10 +758,12 @@ function updatePlay(stateChanged) {
 
   // other players' progress
   const ans = room.answers?.[rk(room.round)] || {}, total = cats().length;
-  $('#progress').innerHTML = inRoom().map(p => {
+  const prog = $('#progress'), html = inRoom().map(p => {
     const filled = p.id === ME ? cats().filter((_, i) => String(local.answers['c' + i] || '').trim()).length : Object.keys(ans[p.id] || {}).length;
-    return `<span class="pl ${p.online ? '' : 'off'}">${avatar(p)}${esc(p.name)}${p.online ? '' : ' 💤'} <span class="${filled >= total ? 'done-dot' : 'muted'}">${filled >= total ? '✓' : `${filled}/${total}`}</span></span>`;
+    return `<span class="pl ${p.online ? '' : 'off'}">${avatar(p)}${esc(p.name)}${p.online ? '' : ' 💤'} <span class="${filled >= total ? 'done-dot' : 'muted'}">${filled >= total ? '✓' : `${filled}/${total}`}</span>${kickBtn(p)}</span>`;
   }).join('');
+  // Runs 4x a second: only redraw on change, or a tap on ✕ can lose its button mid-click.
+  if (prog._html !== html) prog.innerHTML = prog._html = html;
   paintStop();
 }
 
@@ -856,7 +873,7 @@ function renderResults() {
     </div>
     <div class="card">
       <h3 style="margin-bottom:4px">Leaderboard</h3>
-      ${lb.map((p, i) => `<div class="lb-row"><div class="rank">${rankOf(lb, i)}</div>${avatar(p)}<div class="lb-name">${esc(p.name)}${p.id === ME ? ' <span class="muted small">(you)</span>' : ''}</div><div class="lb-score">${p.score}${rs[p.id]?.t ? `<span class="delta">+${rs[p.id].t}</span>` : ''}</div></div>`).join('')}
+      ${lb.map((p, i) => `<div class="lb-row"><div class="rank">${rankOf(lb, i)}</div>${avatar(p)}<div class="lb-name">${esc(p.name)}${p.id === ME ? ' <span class="muted small">(you)</span>' : ''}${awayTag(p)}</div>${kickBtn(p)}<div class="lb-score">${p.score}${rs[p.id]?.t ? `<span class="delta">+${rs[p.id].t}</span>` : ''}</div></div>`).join('')}
     </div>
     <div class="sticky-bottom">${h
       ? `<button class="btn ${last ? 'primary' : 'go'} block" data-act="next">${last ? '🏆 See final results' : `▶ Next round (${room.round + 1} of ${room.settings.rounds})`}</button>`

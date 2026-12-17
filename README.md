@@ -30,7 +30,7 @@ Open `index.html` in a browser, create a room, then open the same page in a **ne
   - When matching answers, the game ignores capitals, spaces and accents.
 - **Results → Final:** leaderboard after each round, a podium at the end, and **Play again** keeps the same room.
 
-Reconnecting is handled: if someone refreshes, they rejoin with their score. If the host leaves, the longest-standing player takes over as host automatically.
+Reconnecting is handled: if someone refreshes, they rejoin with their score. If the host leaves, the longest-standing player takes over as host automatically. The host can tap **✕** to remove anyone in the lobby, or an away player during a round or on the round results. They keep any points already scored and can rejoin with the room code.
 
 ## Notes
 - The included rules leave rooms open to anyone who knows a code. That's fine for games with friends, but it isn't locked down. Old rooms aren't deleted automatically, so you can clear `rooms/` in the Firebase console now and then.
