@@ -32,6 +32,12 @@ Open `index.html` in a browser, create a room, then open the same page in a **ne
 
 Reconnecting is handled: if someone refreshes, they rejoin with their score. If the host leaves, the longest-standing player takes over as host automatically. The host can tap **✕** to remove anyone in the lobby, or an away player during a round or on the round results. They keep any points already scored and can rejoin with the room code.
 
+## Voice and chat
+- **💬 Chat** works in the lobby and during games: unread badge, quick replies, and a short preview when the panel is closed. Rooms keep the last 50 messages.
+- **🎙️ Voice** is in the top right of every room: tap to join, mute/unmute, 📞 to leave. A green ring shows who is talking. Audio goes straight between players' browsers (WebRTC, `voice.js`, shared with the UNO game); Firebase only introduces them, under the lowercase room code (`rooms/abcd`).
+- Some strict networks (some mobile data, office or school Wi-Fi) block direct connections. Those players show ⚠️; only a relay (TURN) server would fix that.
+- Voice needs https (or localhost), so it's off in local test mode.
+
 ## Notes
 - The included rules leave rooms open to anyone who knows a code. That's fine for games with friends, but it isn't locked down. Old rooms aren't deleted automatically, so you can clear `rooms/` in the Firebase console now and then.
-- Everything (HTML, CSS, JS) is in `index.html`, so it's easy to edit. Category presets are in `DEFAULT_CATS` / `EXTRA_CATS`, and point values are in `computeRound()`, and who marks whom is in `markerMap()`.
+- Everything (HTML, CSS, JS) except voice (`voice.js`) is in `index.html`, so it's easy to edit. Category presets are in `DEFAULT_CATS` / `EXTRA_CATS`, and point values are in `computeRound()`, and who marks whom is in `markerMap()`.

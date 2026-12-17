@@ -143,17 +143,64 @@
   .ptsel button:last-child{border-right:0}
   .ptsel button.on.p10{background:#7fd6a8} .ptsel button.on.p5{background:var(--yellow)} .ptsel button.on.p0{background:#f2a39c}
   .help li{margin:4px 0}
-  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:800;transition:transform .25s, visibility .25s;z-index:50;max-width:90vw;text-align:center;visibility:hidden}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:800;transition:transform .25s, visibility .25s;z-index:50;pointer-events:none;max-width:90vw;text-align:center;visibility:hidden}
   #toast.show{transform:translateX(-50%) translateY(0);visibility:visible}
   .topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
   .tag{font-size:12px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;background:var(--ink);color:#fff;border-radius:6px;padding:3px 8px}
   .sticky-bottom{position:sticky;bottom:10px;z-index:5;margin-top:8px}
   .confetti{position:fixed;top:-20px;width:10px;height:14px;z-index:30;animation:fall linear forwards;pointer-events:none}
   @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+  /* Voice + chat */
+  .dock{position:sticky;top:0;z-index:15;max-width:760px;margin:0 auto;padding:8px 12px 0;display:flex;gap:8px;justify-content:flex-end;align-items:center;pointer-events:none}
+  .dock[hidden],.dock [hidden]{display:none}
+  .dock>*{pointer-events:auto}
+  .dbtn{position:relative;font:inherit;font-size:19px;width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);background:#fff;box-shadow:0 2px 0 var(--ink);cursor:pointer;display:grid;place-items:center;flex:none;padding:0}
+  #vjoin{background:#c9f0dc} #vjoin:disabled{opacity:.5}
+  #vmute{background:#7fd6a8} #vmute.talking{box-shadow:0 0 0 4px rgba(47,158,110,.55)} #vmute.off,#vleave{background:#f2a39c}
+  .count{position:absolute;top:-7px;right:-7px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--red);color:#fff;font-size:12px;line-height:20px;font-weight:900}
+  #vcount{background:var(--green)}
+  #mutedbanner{font:inherit;font-size:13px;font-weight:800;border:2px solid var(--ink);border-radius:999px;background:var(--red);color:#fff;padding:8px 12px;cursor:pointer;white-space:nowrap}
+  #chatpeek{position:absolute;top:100%;right:12px;margin-top:8px;max-width:min(280px,80vw);background:var(--ink);color:#fff;font-size:14px;font-weight:700;border-radius:14px 4px 14px 14px;padding:8px 12px;pointer-events:none;overflow-wrap:anywhere}
+  .chatpanel{position:fixed;z-index:30;right:12px;top:64px;bottom:12px;width:340px;display:flex;flex-direction:column;background:#fff;border:2px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .chatpanel[hidden]{display:none}
+  .chatpanel header{display:flex;justify-content:space-between;align-items:center;padding:8px 8px 8px 16px;border-bottom:2px solid var(--line)}
+  .chatlist{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain}
+  .msg{display:flex;gap:8px;align-items:flex-end;max-width:88%}
+  .msg.mine{align-self:flex-end}
+  .msg .mb{background:#eef2fa;padding:7px 11px;border-radius:14px 14px 14px 4px;font-size:15px;overflow-wrap:anywhere}
+  .msg .mb b{display:block;font-size:12px}
+  .msg.mine .mb{background:var(--yellow);border-radius:14px 14px 4px 14px}
+  .quick{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 0;flex:none;scrollbar-width:none}
+  .quick button{font:inherit;font-size:13px;font-weight:700;flex:none;border:2px solid var(--ink);border-radius:999px;background:#fff;color:var(--ink);padding:5px 11px;cursor:pointer}
+  .chatform{display:flex;gap:8px;padding:10px 12px 12px}
+  @media (max-width:640px){.chatpanel{left:0;right:0;top:auto;bottom:0;width:auto;height:min(62vh,520px);border-radius:var(--radius) var(--radius) 0 0;padding-bottom:env(safe-area-inset-bottom)}}
+  .av{position:relative}
+  .av.invoice::after{content:'🎙️';position:absolute;left:-6px;bottom:-6px;width:17px;height:17px;border-radius:50%;background:#c9f0dc;border:1px solid var(--ink);font-size:9px;display:grid;place-items:center}
+  .av.vmuted::after{content:'🔇';background:#eee} .av.vwait::after{content:'⏳';background:#fff1b8} .av.vfail::after{content:'⚠️';background:#fff}
+  .av.speaking{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--green)}
+  .voicehelp{z-index:40;text-align:left;overflow-y:auto}
+  .voicehelp .card{max-width:440px} .voicehelp li{margin:6px 0}
 </style>
 </head>
 <body>
+<div id="dock" class="dock" hidden>
+  <button id="mutedbanner" hidden>🔇 Muted. Tap to talk</button>
+  <button id="vjoin" class="dbtn" aria-label="Join voice chat">🎙️<span class="count" id="vcount" hidden></span></button>
+  <button id="vmute" class="dbtn" hidden>🎙️</button>
+  <button id="vleave" class="dbtn" aria-label="Leave voice chat" title="Leave voice chat" hidden>📞</button>
+  <button id="chatbtn" class="dbtn" aria-label="Open chat" title="Chat">💬<span class="count" id="unread" hidden></span></button>
+  <div id="chatpeek" hidden></div>
+</div>
 <div id="app"></div>
+<aside id="chat" class="chatpanel" aria-label="Room chat" hidden>
+  <header><b>💬 Room chat</b><button id="chatclose" class="btn ghost small" aria-label="Close chat">✕</button></header>
+  <div id="chatlist" class="chatlist" aria-live="polite"></div>
+  <div class="quick" id="quick"></div>
+  <form id="chatform" class="chatform" autocomplete="off">
+    <input type="text" id="chatin" maxlength="160" placeholder="Say something…" aria-label="Message">
+    <button class="btn go sm" type="submit" aria-label="Send">➤</button>
+  </form>
+</aside>
 <div id="toast"></div>
 
 <script type="module">
@@ -208,6 +255,11 @@ async function initBackend() {
       onDisconnectSet: (p, v) => fb.onDisconnect(fb.ref(db, p)).set(v),
       onConnected: cb => fb.onValue(fb.ref(db, '.info/connected'), s => cb(!!s.val())),
     };
+    // Voice is optional: without voice.js (e.g. index.html opened as a file) the mic button stays hidden.
+    const v = await import('./voice.js').catch(err => { console.warn('Voice chat is off:', err); return null; });
+    // Voice signals live beside the room under its lowercase code (real rooms are always uppercase):
+    // inside the room, every signal would redraw everyone's screen.
+    if (v) backend.makeVoice = (c, opts) => v.createVoice({ ...opts, transport: v.firebaseVoiceTransport({ ...fb, db }, c.toLowerCase(), ROOT.slice(0, -1)) });
   } else {
     backend = makeLocalBackend();
   }
@@ -290,7 +342,7 @@ function hostId() {
 }
 const isHost = () => room && hostId() === ME;
 const colorFor = id => { let h = 0; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; return AV_COLORS[h % AV_COLORS.length]; };
-const avatar = p => `<span class="av" style="background:${colorFor(p.id)}">${esc((p.name || '?').trim()[0]?.toUpperCase() || '?')}</span>`;
+const avatar = p => `<span class="av" data-vid="${esc(p.id)}" style="background:${colorFor(p.id)}">${esc((p.name || '?').trim()[0]?.toUpperCase() || '?')}</span>`;
 const nameOf = id => room?.players?.[id]?.name || 'Someone';
 const cats = () => room.settings.categories;
 const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -434,6 +486,7 @@ function enterRoom(c) {
     }
     room = v; render();
   });
+  startVoice(c);
 }
 
 async function leaveRoom() {
@@ -448,9 +501,11 @@ app.addEventListener('click', e => {
   if (id && canKick(players().find(p => p.id === id))) backend.update(roomPath(`players/${id}`), { online: false, left: true });
 });
 function leaveLocal() {
+  stopVoice();
   connUnsub && connUnsub(); connUnsub = null;
   unsub && unsub(); unsub = null; code = null; room = null; store.room = null; mounted = ''; lastState = '';
   history.replaceState(null, '', location.pathname);
+  syncChat();
   renderHome();
 }
 
@@ -507,6 +562,153 @@ async function playAgain() {
   await backend.update(roomPath(), { state: 'lobby', round: 0, usedLetters: '', letter: null, answers: null, rejects: null, marks: null, assign: null, roundScores: null, startsAt: null, endsAt: null, stoppedBy: null, stopAt: null });
 }
 
+/* ============================ Voice chat ============================ */
+let voice = null, vstate = null, voiceJoinedAt = 0;
+const voiceFailToasted = new Set();
+const isInAppBrowser = () => {
+  const ua = navigator.userAgent || '';
+  return /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|Telegram|Snapchat|MicroMessenger|; wv\)/i.test(ua) || (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua));
+};
+const VOICE_HELP = {
+  inapp: ['Open the game in Chrome or Safari', "You opened this link inside an app (like WhatsApp, Instagram or Telegram). Those apps don't let websites use the microphone.", ['Tap the <b>⋮</b> or <b>⋯</b> menu and choose <b>Open in browser</b>.', 'Or tap <b>Copy link</b> below and paste it into Chrome or Safari. It opens the same room.']],
+  blocked: ['Microphone is blocked', 'Allow the microphone for this game, then tap Try again:', ['<b>Android (Chrome):</b> tap the icon left of the web address → <b>Permissions</b> → <b>Microphone</b> → Allow.', '<b>iPhone (Safari):</b> tap <b>aA</b> in the address bar → <b>Website Settings</b> → <b>Microphone</b> → Allow.', '<b>iPhone (Chrome):</b> open iPhone <b>Settings → Chrome</b> → turn on <b>Microphone</b>.', '<b>Laptop:</b> click the icon left of the web address → <b>Microphone</b> → Allow.', 'If it still fails, reload the page and try again.']],
+  busy: ['Microphone is busy', 'Another app is using your microphone.', ['End any phone, WhatsApp, Zoom or Meet call.', 'Close other tabs or apps that record audio.']],
+  nomic: ['No microphone found', "This device didn't report a microphone.", ['Plug in a headset or check that your mic is turned on.']],
+  unsupported: ["This browser can't do voice chat", 'Voice chat needs an up-to-date browser.', ['Use the latest <b>Chrome</b> (Android, laptop) or <b>Safari</b> (iPhone).']],
+};
+function showVoiceHelp(kind) {
+  const [title, intro, steps] = VOICE_HELP[kind], copy = kind === 'inapp' || kind === 'unsupported';
+  $('.voicehelp')?.remove();
+  const m = document.createElement('div');
+  m.className = 'overlay voicehelp';
+  m.innerHTML = `<div class="card" role="dialog" aria-label="${esc(title)}"><h3>🎙️ ${title}</h3><p>${intro}</p><ol>${steps.map(x => `<li>${x}</li>`).join('')}</ol>
+    <div class="row"><button class="btn go" data-a="${copy ? 'copy' : 'retry'}">${copy ? '🔗 Copy link' : 'Try again'}</button><button class="btn" data-a="close">Close</button></div></div>`;
+  m.onclick = e => {
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (e.target === m || a === 'close') m.remove();
+    if (a === 'copy') navigator.clipboard?.writeText(location.href).then(() => toast('Link copied'), () => toast(location.href));
+    if (a === 'retry') { m.remove(); joinVoice(); }
+  };
+  document.body.append(m);
+}
+async function joinVoice() {
+  if (await voice?.join()) { voiceJoinedAt = Date.now(); toast("🎙️ You're live. Everyone in voice can hear you"); }
+}
+function startVoice(c) {
+  stopVoice();
+  voice = backend.makeVoice?.(c, {
+    me: ME,
+    onChange: s => { vstate = s; applyVoiceUI(); },
+    onError: (msg, kind) => {
+      if (isInAppBrowser() && ['blocked', 'unsupported', 'nomic'].includes(kind)) showVoiceHelp('inapp');
+      else VOICE_HELP[kind] ? showVoiceHelp(kind) : toast(msg);
+    },
+    onPeerFail: id => {
+      if (voiceFailToasted.has(id)) return;
+      voiceFailToasted.add(id);
+      toast(`Voice can't reach ${nameOf(id)}. Their network may be blocking it.`, 4000);
+    },
+  }) || null;
+  voice?.watch();
+}
+function stopVoice() {
+  const v = voice;
+  voice = null; vstate = null; voiceFailToasted.clear();
+  v?.destroy();
+  applyVoiceUI();
+}
+function applyVoiceUI() {
+  const s = (voice && vstate) || { members: {} }, count = Object.keys(s.members).length;
+  $('#vjoin').hidden = !voice || s.joined;
+  $('#vjoin').disabled = !!s.joining;
+  $('#vjoin').title = count ? `${count} in voice. Tap to join` : 'Join voice chat';
+  $('#vcount').hidden = !count; $('#vcount').textContent = count;
+  $('#vmute').hidden = $('#vleave').hidden = !s.joined;
+  $('#vmute').textContent = s.muted ? '🔇' : '🎙️';
+  $('#vmute').title = s.muted ? 'Unmute microphone' : 'Mute microphone';
+  $('#vmute').setAttribute('aria-label', $('#vmute').title);
+  $('#vmute').classList.toggle('off', !!s.muted);
+  $('#vmute').classList.toggle('talking', !s.muted && !!s.speaking?.has(ME));
+  $('#mutedbanner').hidden = !(s.joined && s.muted);
+  document.querySelectorAll('[data-vid]').forEach(el => {
+    const id = el.dataset.vid, m = s.members[id];
+    const conn = s.joined && m && id !== ME ? s.conn[id] || 'connecting' : 'connected';
+    el.classList.toggle('invoice', !!m);
+    el.classList.toggle('vmuted', !!m?.muted);
+    el.classList.toggle('speaking', !!m && s.speaking.has(id));
+    el.classList.toggle('vfail', conn === 'failed');
+    el.classList.toggle('vwait', conn !== 'connected' && conn !== 'failed');
+    el.title = conn === 'failed' ? "Voice couldn't connect to this player" : '';
+  });
+}
+$('#vjoin').onclick = joinVoice;
+$('#vmute').onclick = () => {
+  if (Date.now() - voiceJoinedAt < 1500) return;   // ignore the double-tap right after joining
+  voice?.setMuted(!vstate?.muted);
+};
+$('#mutedbanner').onclick = () => voice?.setMuted(false);
+$('#vleave').onclick = () => voice?.leave();
+document.addEventListener('pointerdown', () => voice?.resume(), { passive: true });   // phones block audio until a tap
+
+/* ============================ Room chat ============================ */
+const QUICK = ['gg 🤝', 'nice one!', 'noooo 😭', 'hurry up 😴', 'sorry 😅', 'rematch?', 'that counts! 😤', 'lol'];
+const CHAT_KEEP = 50;
+const Chat = { open: false, seen: null, unread: 0, last: 0 };   // seen: null until this room's history has loaded
+const chatMsgs = () => Object.entries(room?.chat || {}).map(([k, m]) => ({ k, ...m })).filter(m => m.text).sort((a, b) => a.t - b.t || (a.k < b.k ? -1 : 1));
+
+function syncChat() {
+  $('#dock').hidden = !room;
+  $('#chat').hidden = !(room && Chat.open);
+  if (!room) { Object.assign(Chat, { open: false, seen: null, unread: 0 }); $('#chatpeek').hidden = true; return; }
+  const msgs = chatMsgs(), fresh = msgs.filter(m => !Chat.seen?.has(m.k));
+  if (!Chat.seen || fresh.length) {
+    const others = Chat.seen ? fresh.filter(m => m.by !== ME) : [];   // history counts as read when you enter
+    Chat.seen = new Set(msgs.map(m => m.k));
+    renderChatList(msgs);
+    if (others.length && !Chat.open) {
+      Chat.unread += others.length;
+      const m = others[others.length - 1], peek = $('#chatpeek');
+      peek.textContent = `${m.name}: ${m.text.length > 60 ? m.text.slice(0, 58) + '…' : m.text}`;
+      peek.hidden = false;
+      clearTimeout(peek._t); peek._t = setTimeout(() => peek.hidden = true, 3600);
+    }
+  }
+  $('#unread').hidden = !Chat.unread;
+  $('#unread').textContent = Chat.unread > 9 ? '9+' : Chat.unread;
+}
+function renderChatList(msgs) {
+  const list = $('#chatlist'), atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 60;
+  list.innerHTML = msgs.length
+    ? msgs.map(m => m.by === ME ? `<div class="msg mine"><div class="mb">${esc(m.text)}</div></div>`
+      : `<div class="msg">${avatar({ id: m.by, name: m.name })}<div class="mb"><b style="color:${colorFor(m.by)}">${esc(m.name)}</b>${esc(m.text)}</div></div>`).join('')
+    : '<p class="muted small" style="margin:auto">No messages yet. Say hi 👋</p>';
+  if (atBottom || msgs[msgs.length - 1]?.by === ME) list.scrollTop = list.scrollHeight;
+  applyVoiceUI();
+}
+// Returns false if the message was held back, so the text box can keep it.
+function sendChat(text) {
+  text = text.replace(/\s+/g, ' ').trim().slice(0, 160);
+  if (!text || !room) return false;
+  if (Date.now() - Chat.last < 600) { toast('Slow down a little 🙂'); return false; }
+  Chat.last = Date.now();
+  const patch = { [rid()]: { by: ME, name: nameOf(ME), text, t: backend.now() } };
+  chatMsgs().slice(0, -(CHAT_KEEP - 1)).forEach(m => patch[m.k] = null);   // drop the oldest
+  backend.update(roomPath('chat'), patch).catch(() => toast('Message not sent. Check your connection.'));
+  return true;
+}
+function setChatOpen(open) {
+  Chat.open = open;
+  if (open) { Chat.unread = 0; $('#chatpeek').hidden = true; }
+  syncChat();
+  if (open) { $('#chatlist').scrollTop = $('#chatlist').scrollHeight; if (matchMedia('(hover:hover)').matches) $('#chatin').focus(); }
+}
+$('#quick').innerHTML = QUICK.map(q => `<button type="button">${q}</button>`).join('');
+$('#quick').onclick = e => { const b = e.target.closest('button'); if (b) sendChat(b.textContent); };
+$('#chatbtn').onclick = () => setChatOpen(!Chat.open);
+$('#chatclose').onclick = () => setChatOpen(false);
+$('#chatform').onsubmit = e => { e.preventDefault(); if (sendChat($('#chatin').value)) $('#chatin').value = ''; };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && Chat.open) setChatOpen(false); });
+
 /* ============================ Rendering ============================ */
 function render() {
   if (!room) return;
@@ -520,6 +722,8 @@ function render() {
   }
   if (room.state === 'lobby') updateLobby();
   if (room.state === 'playing' || room.state === 'stopping') updatePlay(stateChanged);
+  syncChat();
+  applyVoiceUI();
 }
 
 /* ---------- Home ---------- */
@@ -739,11 +943,11 @@ function updatePlay(stateChanged) {
     $('#letterword').textContent = `the letter ${room.letter}`;
     const first = $('#sheet input');
     $('#sheet').querySelectorAll('input').forEach(i => i.disabled = false);
-    if (first && !matchMedia('(pointer:coarse)').matches) first.focus();
+    if (first && !Chat.open && !matchMedia('(pointer:coarse)').matches) first.focus();
   } else if (!counting) { tile.textContent = room.letter; $('#letterword').textContent = `the letter ${room.letter}`; }
 
   const inputs = $('#sheet').querySelectorAll('input');
-  if (stopped) { inputs.forEach(i => i.disabled = true); document.activeElement?.blur?.(); }
+  if (stopped) { inputs.forEach(i => i.disabled = true); if ($('#sheet').contains(document.activeElement)) document.activeElement.blur(); }
   else if (!counting) inputs.forEach(i => { if (i.disabled) i.disabled = false; });
 
   if (stopped && !local.flushed) { local.flushed = true; flushAnswers(); }
@@ -763,7 +967,7 @@ function updatePlay(stateChanged) {
     return `<span class="pl ${p.online ? '' : 'off'}">${avatar(p)}${esc(p.name)}${p.online ? '' : ' 💤'} <span class="${filled >= total ? 'done-dot' : 'muted'}">${filled >= total ? '✓' : `${filled}/${total}`}</span>${kickBtn(p)}</span>`;
   }).join('');
   // Runs 4x a second: only redraw on change, or a tap on ✕ can lose its button mid-click.
-  if (prog._html !== html) prog.innerHTML = prog._html = html;
+  if (prog._html !== html) { prog.innerHTML = prog._html = html; applyVoiceUI(); }
   paintStop();
 }
 
